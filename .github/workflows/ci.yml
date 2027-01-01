@@ -65,7 +65,7 @@ jobs:
             - name: Build from source and check API and demo
               run: |
                   docker compose -f compose.local.yaml up --build -d
-                  curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://localhost:8090/api/health
+                  curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://localhost:8090/api/health
                   curl -fsS http://localhost:8090/ -o "$RUNNER_TEMP/demo.html"
                   grep -qi passkey "$RUNNER_TEMP/demo.html"
             - if: always()
