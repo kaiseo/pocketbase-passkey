@@ -15,11 +15,27 @@ jobs:
             - name: Set up Go
               uses: actions/setup-go@v5
               with:
-                  go-version: "1.22"
+                  go-version-file: server/go.mod
+                  cache-dependency-path: server/go.sum
             - name: Build
               run: |
                   cd server
-                  go build -v ./...
+                  go mod verify
+                  go vet ./...
+                  CGO_ENABLED=0 go build -o "$RUNNER_TEMP/passkey" .
+            - name: Smoke test PocketBase and passkey routes
+              working-directory: server
+              run: |
+                  base=http://127.0.0.1:19547
+                  "$RUNNER_TEMP/passkey" serve --http=127.0.0.1:19547 --dir="$RUNNER_TEMP/pb_data" >"$RUNNER_TEMP/server.log" 2>&1 &
+                  pid=$!
+                  trap 'kill "$pid" 2>/dev/null || true' EXIT
+                  curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$base/api/health"
+                  for route in login/begin login/finish register/begin register/finish; do
+                    status=$(curl -sS -o response.json -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' "$base/api/passkey/$route")
+                    test "$status" = 400
+                    grep -q 'userId is required' response.json
+                  done
 
     build-sdk:
         name: Build SDK
