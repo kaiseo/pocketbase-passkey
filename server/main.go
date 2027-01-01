@@ -12,7 +12,9 @@ import (
 func main() {
 	app := pocketbase.New()
 
-	setupPasskey(app)
+	if err := setupPasskey(app); err != nil {
+		log.Fatalf("Passkey setup failed: %v", err)
+	}
 
 	// Explicitly serve static files from pb_public
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {

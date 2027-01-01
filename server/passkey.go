@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"os"
@@ -148,6 +149,10 @@ func registerBegin(app *pocketbase.PocketBase) func(*core.RequestEvent) error {
 			return errorRes(e, http.StatusNotFound, "user not found")
 		}
 
+		if err := checkPasskeyStorage(userRecord); err != nil {
+			return errorRes(e, http.StatusServiceUnavailable, err.Error())
+		}
+
 		user := &PasskeyUser{record: userRecord}
 
 		// Convert existing credentials to exclusion descriptors
@@ -200,6 +205,10 @@ func registerFinish(app *pocketbase.PocketBase) func(*core.RequestEvent) error {
 			return errorRes(e, http.StatusNotFound, "user not found")
 		}
 
+		if err := checkPasskeyStorage(userRecord); err != nil {
+			return errorRes(e, http.StatusServiceUnavailable, err.Error())
+		}
+
 		user := &PasskeyUser{record: userRecord}
 		credential, err := wauth.FinishRegistration(user, *session, e.Request)
 		if err != nil {
@@ -228,6 +237,10 @@ func loginBegin(app *pocketbase.PocketBase) func(*core.RequestEvent) error {
 		userRecord, err := app.FindRecordById("users", userId)
 		if err != nil {
 			return errorRes(e, http.StatusNotFound, "user not found")
+		}
+
+		if err := checkPasskeyStorage(userRecord); err != nil {
+			return errorRes(e, http.StatusServiceUnavailable, err.Error())
 		}
 
 		user := &PasskeyUser{record: userRecord}
@@ -262,6 +275,10 @@ func loginFinish(app *pocketbase.PocketBase) func(*core.RequestEvent) error {
 		userRecord, err := app.FindRecordById("users", userId)
 		if err != nil {
 			return errorRes(e, http.StatusNotFound, "user not found")
+		}
+
+		if err := checkPasskeyStorage(userRecord); err != nil {
+			return errorRes(e, http.StatusServiceUnavailable, err.Error())
 		}
 
 		user := &PasskeyUser{record: userRecord}
@@ -328,18 +345,30 @@ func cleanSessions() {
 
 // --- Helpers: User & Credential Logic ---
 
+func checkPasskeyStorage(record *core.Record) error {
+	if _, ok := record.Collection().Fields.GetByName("passkey_credentials").(*core.JSONField); !ok {
+		return errors.New("Passkey storage is not configured. Ask the administrator to check the users.passkey_credentials JSON field.")
+	}
+	return nil
+}
+
 func saveCredential(app *pocketbase.PocketBase, record *core.Record, cred *webauthn.Credential) error {
 	existing := record.GetString("passkey_credentials")
 	var credentials []StoredCredential
 	if existing != "" {
-		_ = json.Unmarshal([]byte(existing), &credentials)
+		if err := json.Unmarshal([]byte(existing), &credentials); err != nil {
+			return err
+		}
 	}
 	credentials = append(credentials, StoredCredential{
 		Credential:   *cred,
 		RegisteredAt: time.Now(),
 	})
 
-	credJSON, _ := json.Marshal(credentials)
+	credJSON, err := json.Marshal(credentials)
+	if err != nil {
+		return err
+	}
 	record.Set("passkey_credentials", string(credJSON))
 	return app.Save(record)
 }

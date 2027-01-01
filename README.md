@@ -114,6 +114,21 @@ auth.example.com {
 2. Create your initial admin account.
 3. Ensure the `users` collection has a `passkey_credentials` field (JSON type).
 
+Mark the field hidden and restrict writes to trusted server code. If storage is missing or the wrong type, passkey requests return 503 before a browser prompt. Finish setup before using the demo.
+
+### Local browser test
+
+With Node 24+, Chrome and Go 1.27, run from the repository root:
+
+```bash
+(cd sdk && npm ci && npm run build)
+npm ci --prefix tests --ignore-scripts
+(cd server && go build -o pocketbase-passkey .)
+node tests/flow.mjs ./server/pocketbase-passkey
+```
+
+Set `CHROME_BIN` to your Chrome executable outside macOS. Leave port 19548 free. The test uses a disposable database and Chrome virtual authenticator. It checks registration, login and token refresh before and after a restart. To check upgrades, append the path to a trusted older server binary as the second argument. The old binary registers the passkey; the new one must accept it on the same data. For v0.36.6 build the old binary with Go 1.25.6. This does not test hardware or migrate live data.
+
 ## 🛠️ Maintenance
 
 ### Automated Updates
