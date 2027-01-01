@@ -57,11 +57,13 @@ sequenceDiagram
 ```bash
 git clone https://github.com/kaiseo/pocketbase-passkey.git
 cd pocketbase-passkey
-docker-compose up -d
+docker compose -f compose.local.yaml up --build -d
 ```
 
 > [!TIP]
-> Once running, the **Interactive Demo** is immediately available at **`http://localhost:8090`**.
+> Use **http://localhost:8090** (not the numeric IP). This builds the checkout and binds only to loopback. Demo data is temporary and disappears when the container stops. Use test accounts only.
+
+Run `docker compose -f compose.local.yaml logs pocketbase` locally to find the initial admin setup link. Keep that link private. Complete the [PocketBase setup](#4-pocketbase-setup), create a test user and use its record ID in the demo. Stop with `docker compose -f compose.local.yaml down`.
 
 ### 2. Manual Setup
 
@@ -79,16 +81,16 @@ The Go server automatically serves the frontend from the `server/pb_public` dire
 npm install pocketbase-passkey
 ```
 
-| `PASSKEY_RP_ORIGINS` | Allowed origins (comma-separated) | `http://localhost:8090` |
+For manual local testing set `PASSKEY_RPID=localhost` and `PASSKEY_RP_ORIGINS=http://localhost:8090` before starting the server.
 
 ## 🚢 Production Deployment
 
 ### 1. The Docker Way (Recommended)
 
-The project is built for **Docker**. Simply push your repository and run:
+The default production template pulls an image, not the checked-out source. Replace its example domain and origin, review port exposure, and pin a tested image before use. Back up persistent data first. Never use the disposable local configuration in production.
 
 ```bash
-docker-compose up -d --build
+docker compose -f docker-compose.yml up -d
 ```
 
 ### 2. Required Environment Variables
