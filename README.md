@@ -48,14 +48,14 @@ sequenceDiagram
 
 ## 🛠️ Prerequisites
 
-- **Go**: 1.22+
+- **Go**: 1.27+
 - **Node.js**: 18+
-- **PocketBase**: Latest version (handled via included server source)
+- **PocketBase**: v0.40.6 (pinned in server/go.mod)
 
 ## 🏁 Quick Start
 
 ```bash
-git clone https://github.com/your-username/pocketbase-passkey.git
+git clone https://github.com/kaiseo/pocketbase-passkey.git
 cd pocketbase-passkey
 docker-compose up -d
 ```
@@ -126,7 +126,7 @@ To manually update the PocketBase core to the latest version:
 
 ```bash
 cd server
-go get -u github.com/pocketbase/pocketbase@latest
+go get github.com/pocketbase/pocketbase@latest
 go mod tidy
 go build -o pocketbase-passkey main.go passkey.go
 ```
