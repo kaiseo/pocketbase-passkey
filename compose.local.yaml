@@ -1,0 +1,12 @@
+name: pocketbase-passkey-demo
+services:
+  pocketbase:
+    build: ./server
+    ports:
+      - "127.0.0.1:8090:8090"
+    tmpfs:
+      - /app/pb_data
+    environment:
+      PASSKEY_RPID: localhost
+      PASSKEY_RP_DISPLAY_NAME: PocketBase Local Demo
+      PASSKEY_RP_ORIGINS: http://localhost:8090
